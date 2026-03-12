@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>债务汇总分析表（2026年）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; background: #eef3fb; color: #1a2d44; font-size: 13px; }
+  .page { max-width: 1100px; margin: 0 auto; padding: 24px 12px 40px; }
+  h1 { font-size: 20px; font-weight: 700; color: #1b3d6b; margin-bottom: 6px; }
+  .desc { font-size: 12px; color: #4e6178; margin-bottom: 14px; }
+  .month-nav { overflow-x: auto; background:#fff; border:1px solid #d7e2f0; border-radius:12px;
+    box-shadow:0 6px 18px rgba(9,38,74,0.08); padding:12px; margin-bottom:12px; }
+  .month-nav-title { font-size:12px; color:#4e6178; margin-bottom:8px; }
+  .month-links { display:flex; flex-wrap:wrap; gap:8px; }
+  .month-link { text-decoration:none; border:1px solid #c3d5ec; color:#2b4e74; background:#f5f9ff;
+    border-radius:8px; padding:5px 10px; font-size:12px; }
+  .month-link.active { background:#1b5aa7; color:#fff; border-color:#1b5aa7; }
+  .month-link.summary-link { background:#fff7e6; border-color:#e6a800; color:#7a5000; }
+  .month-link.summary-link.active { background:#e6a800; color:#fff; border-color:#e6a800; }
+  .summary-wrap { overflow-x:auto; background:#fff; border:1px solid #d7e2f0; border-radius:12px;
+    box-shadow:0 6px 18px rgba(9,38,74,0.08); padding:16px; }
+  .summary-title { font-size:14px; font-weight:700; color:#1b3d6b; margin-bottom:12px; }
+  table { border-collapse:collapse; min-width:100%; }
+  th { background:#1b5aa7; color:#fff; padding:8px 10px; text-align:center; white-space:nowrap;
+    font-size:12px; border:1px solid #1b5aa7; }
+  td { padding:7px 10px; border:1px solid #d7e2f0; white-space:nowrap; font-size:12px; }
+  .label-cell { background:#f0f5ff; font-weight:600; color:#1b3d6b; text-align:left; }
+  .val-cell { text-align:right; background:#f8fbff; }
+  .val-cell.highlight { font-weight:700; color:#1b5aa7; background:#ddeeff; }
+  .val-cell.cost { font-weight:700; color:#b85c00; background:#fffae8; }
+  #statusMsg { font-size:12px; color:#4e6178; margin-top:10px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>债务汇总分析表（2026年）</h1>
+  <p class="desc">数据来源：各月计算表的合计行。与各月份页面共享同一份台账和事件数据。</p>
+
+  <div class="month-nav">
+    <div class="month-nav-title">月份页面跳转</div>
+    <div class="month-links"><a class="month-link" href="债务数据框_01月.html">1月</a><a class="month-link" href="债务数据框_02月.html">2月</a><a class="month-link" href="债务数据框_03月.html">3月</a><a class="month-link" href="债务数据框_04月.html">4月</a><a class="month-link" href="债务数据框_05月.html">5月</a><a class="month-link" href="债务数据框_06月.html">6月</a><a class="month-link" href="债务数据框_07月.html">7月</a><a class="month-link" href="债务数据框_08月.html">8月</a><a class="month-link" href="债务数据框_09月.html">9月</a><a class="month-link" href="债务数据框_10月.html">10月</a><a class="month-link" href="债务数据框_11月.html">11月</a><a class="month-link" href="债务数据框_12月.html">12月</a><a class="month-link summary-link active" href="债务数据框_汇总.html">汇总分析表</a><a class="month-link summary-link" href="债务数据框_分月本息.html">分月-本息</a></div>
+  </div>
+
+  <div class="summary-wrap">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+      <div class="summary-title" style="margin-bottom:0">全年各月汇总</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button onclick="copyTable('summaryTable')" style="cursor:pointer;padding:5px 12px;border-radius:6px;border:1px solid #c3d5ec;background:#f0f5ff;color:#1b3d6b;font-size:12px;">&#128203; 复制表格</button>
+        <button onclick="exportExcel('summaryTable','债务汇总分析表')" style="cursor:pointer;padding:5px 12px;border-radius:6px;border:1px solid #1b7a1b;background:#eafaea;color:#1a4d1a;font-size:12px;">&#128196; 导出 Excel</button>
+        <button onclick="exportCsv('summaryTable','债务汇总分析表')" style="cursor:pointer;padding:5px 12px;border-radius:6px;border:1px solid #b8860b;background:#fffae8;color:#7a5000;font-size:12px;">&#128196; 导出 CSV</button>
+      </div>
+    </div>
+    <table id="summaryTable"></table>
+    <div id="statusMsg">加载中...</div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+  const ANALYSIS_YEAR = 2026;
+  const ANALYSIS_START = "2026-01-01";
+  const MONTH_ENDS = ["2026-01-31", "2026-02-28", "2026-03-31", "2026-04-30", "2026-05-31", "2026-06-30", "2026-07-31", "2026-08-31", "2026-09-30", "2026-10-31", "2026-11-30", "2026-12-31"];
+  const BASE_STORAGE_KEY = "debtBaseOrdersV1_2026";
+  const EVENT_STORAGE_KEY = "debtOrderEventsV3_2026";
+  const LEGACY_EVENT_KEYS = ["debtOrderEventsV2_2026_01", "debtOrderEventsV2_2026_02", "debtOrderEventsV2_2026_03", "debtOrderEventsV2_2026_04", "debtOrderEventsV2_2026_05", "debtOrderEventsV2_2026_06", "debtOrderEventsV2_2026_07", "debtOrderEventsV2_2026_08", "debtOrderEventsV2_2026_09", "debtOrderEventsV2_2026_10", "debtOrderEventsV2_2026_11", "debtOrderEventsV2_2026_12"];
+  const DEFAULT_BASE_ORDERS = [{"order_id": "ORD-2025-001", "creditor": "中国银行", "debt_start": "2024-01-15", "debt_due": "2027-01-15", "current_rate": 4.35, "principal_start": 1000000.0}, {"order_id": "ORD-2025-002", "creditor": "工商银行", "debt_start": "2023-06-01", "debt_due": "2027-06-01", "current_rate": 3.85, "principal_start": 500000.0}, {"order_id": "ORD-2025-003", "creditor": "建设银行", "debt_start": "2024-03-20", "debt_due": "2027-03-20", "current_rate": 4.75, "principal_start": 2000000.0}, {"order_id": "ORD-2025-004", "creditor": "招商银行", "debt_start": "2024-09-01", "debt_due": "2026-09-01", "current_rate": 4.2, "principal_start": 400000.0}, {"order_id": "ORD-2025-005", "creditor": "农业银行", "debt_start": "2024-01-10", "debt_due": "2028-01-10", "current_rate": 3.95, "principal_start": 1200000.0}];
+
+  function emptyEvent() {
+    return { rate_change_date:"", new_rate:"", repayment_date:"", repayment_amount:"" };
+  }
+
+  function toDate(s) { return new Date(s + "T00:00:00"); }
+  function dateToStr(d) {
+    return d.getFullYear() + "-" +
+      String(d.getMonth()+1).padStart(2,"0") + "-" +
+      String(d.getDate()).padStart(2,"0");
+  }
+  function addDays(dateStr, n) {
+    const d = toDate(dateStr); d.setDate(d.getDate()+n); return dateToStr(d);
+  }
+  function daysInclusive(a, b) {
+    return Math.floor((toDate(b) - toDate(a)) / 86400000) + 1;
+  }
+  function inRangeFor(dateStr, monthEnd) {
+    return dateStr >= ANALYSIS_START && dateStr <= monthEnd;
+  }
+
+  function calcMonthSummary(monthEnd, baseOrders, orderEvents) {
+    let yearEndSum = 0, monthPrincipalSum = 0, weightedInterestSum = 0, weightedPrincipalSum = 0;
+
+    baseOrders.forEach((order) => {
+      const e = orderEvents[order.order_id] || emptyEvent();
+      const events = [];
+
+      if (e.rate_change_date && e.new_rate !== "" && inRangeFor(e.rate_change_date, monthEnd))
+        events.push({ date: e.rate_change_date, priority: 0, type: "rate" });
+      if (e.repayment_date && e.repayment_amount !== "" && inRangeFor(e.repayment_date, monthEnd))
+        events.push({ date: e.repayment_date, priority: 1, type: "repayment" });
+
+      events.sort((a,b) => a.date === b.date ? a.priority - b.priority : (a.date < b.date ? -1 : 1));
+
+      const principalStart = Number(order.principal_start);
+      const repaymentAmount = e.repayment_amount === "" ? 0 : Number(e.repayment_amount);
+      yearEndSum += principalStart;
+
+      let segStart = ANALYSIS_START;
+      let segPrincipal = principalStart;
+      let segRate = Number(order.current_rate);
+
+      const boundaries = [...events, { date: addDays(monthEnd, 1), priority:9, type:"end" }];
+      const orderRows = [];
+
+      for (const boundary of boundaries) {
+        const segEnd = addDays(boundary.date, -1);
+        if (segStart <= segEnd) {
+          const days = daysInclusive(segStart, segEnd);
+          const wp = segPrincipal * days / 360;
+          const wi = wp * segRate / 100;
+          weightedInterestSum += wi;
+          weightedPrincipalSum += wp;
+          orderRows.push({ principal: segPrincipal });
+        }
+        if (boundary.type === "rate") segRate = Number(e.new_rate);
+        else if (boundary.type === "repayment") segPrincipal = Math.max(segPrincipal - repaymentAmount, 0);
+        segStart = boundary.date;
+      }
+
+      // 取该订单最后一行的本金作为月末余额
+      if (orderRows.length > 0) monthPrincipalSum += orderRows[orderRows.length - 1].principal;
+    });
+
+    const avgCost = weightedPrincipalSum > 0 ? (weightedInterestSum / weightedPrincipalSum * 100) : 0;
+    return { yearEndSum, monthPrincipalSum, weightedInterestSum, avgCost };
+  }
+
+  function fmtNum(v) {
+    return Number(v).toLocaleString("zh-CN", { minimumFractionDigits:2, maximumFractionDigits:2 });
+  }
+
+  function render(baseOrders, orderEvents) {
+    const months = Array.from({length:12}, (_,i) => i+1);
+    const summaries = months.map((m) => calcMonthSummary(MONTH_ENDS[m-1], baseOrders, orderEvents));
+
+    const monthHeaders = months.map(m => `<th>${m}月</th>`).join("");
+    const head = `<thead><tr><th style="min-width:120px">指标</th>${monthHeaders}</tr></thead>`;
+
+    const row1tds = summaries.map(s => `<td class="val-cell">${fmtNum(s.yearEndSum)}</td>`).join("");
+    const row2tds = summaries.map(s => `<td class="val-cell">${fmtNum(s.weightedInterestSum)}</td>`).join("");
+    const row3tds = summaries.map(s => `<td class="val-cell cost">${s.avgCost.toFixed(4)}%</td>`).join("");
+
+    // 第2行用highlight（月末余额/债务本金）
+    const row1bds = summaries.map(s => `<td class="val-cell">${fmtNum(s.yearEndSum)}</td>`).join("");
+    const row2bds = summaries.map(s => `<td class="val-cell highlight">${fmtNum(s.monthPrincipalSum)}</td>`).join("");
+
+    const body = `<tbody>
+      <tr><td class="label-cell">有息债务-月末余额</td>${row2bds}</tr>
+      <tr><td class="label-cell">利息支出-累计（加权）</td>${row2tds}</tr>
+      <tr><td class="label-cell">平均融资成本</td>${row3tds}</tr>
+    </tbody>`;
+
+    document.getElementById("summaryTable").innerHTML = head + body;
+    document.getElementById("statusMsg").textContent =
+      `数据已加载：${baseOrders.length} 个债务订单。`;
+  }
+
+  // ---- 加载数据（与月份页面共享同套逻辑）----
+  let baseOrders = [];
+  let orderEvents = {};
+
+  function loadBaseOrders() {
+    const raw = localStorage.getItem(BASE_STORAGE_KEY);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) { baseOrders = parsed; return; }
+      } catch(_) {}
+    }
+    baseOrders = [...DEFAULT_BASE_ORDERS];
+  }
+
+  function loadEvents() {
+    let raw = localStorage.getItem(EVENT_STORAGE_KEY);
+    if (!raw) {
+      const merged = {};
+      let hasLegacy = false;
+      LEGACY_EVENT_KEYS.forEach((key) => {
+        const lr = localStorage.getItem(key);
+        if (!lr) return;
+        try {
+          const p = JSON.parse(lr);
+          Object.keys(p).forEach(id => { merged[id] = {...( merged[id]||{}), ...p[id] }; });
+          hasLegacy = true;
+        } catch(_) {}
+      });
+      if (hasLegacy) { raw = JSON.stringify(merged); localStorage.setItem(EVENT_STORAGE_KEY, raw); }
+    }
+    if (raw) {
+      try { orderEvents = JSON.parse(raw) || {}; } catch(_) { orderEvents = {}; }
+    }
+  }
+
+  loadBaseOrders();
+  loadEvents();
+  render(baseOrders, orderEvents);
+
+  // 操作功能：复制、导出Excel、导出Csv
+  function getTableData(tableId) {
+    const tbl = document.getElementById(tableId);
+    const rows = Array.from(tbl.querySelectorAll("tr"));
+    return rows.map(tr => Array.from(tr.querySelectorAll("th,td")).map(c => c.innerText.trim()));
+  }
+
+  function copyTable(tableId) {
+    const data = getTableData(tableId);
+    const text = data.map(r => r.join("\t")).join("\n");
+    navigator.clipboard.writeText(text).then(() => {
+      document.getElementById("statusMsg").textContent = "表格内容已复制到剪贴板！";
+    });
+  }
+
+  function exportCsv(tableId, filename) {
+    const data = getTableData(tableId);
+    const csv = data.map(r => r.map(c => '"' + c.replace(/"/g, '""') + '"').join(",")).join("\n");
+    const bom = "\uFEFF";
+    const blob = new Blob([bom + csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename + ".csv";
+    a.click();
+  }
+
+  function exportExcel(tableId, filename) {
+    const data = getTableData(tableId);
+    const ws = XLSX.utils.aoa_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "汇总");
+    XLSX.writeFile(wb, filename + ".xlsx");
+  }
+</script>
+</body>
+</html>
